@@ -1,0 +1,7 @@
+region = "ap-south-1"
+owner = "your-name"
+key_name = "your-existing-mumbai-keypair"
+admin_cidr = "203.0.113.10/32" # EXAMPLE ONLY: replace with your actual current public IPv4.
+tools_instance_type = "t3.xlarge"
+node_instance_type = "t3.large"
+# ami_id = "ami-..." # record the reviewed AMI from the initial plan/output

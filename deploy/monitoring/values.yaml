@@ -1,0 +1,42 @@
+grafana:
+  admin:
+    existingSecret: gather-grafana
+    userKey: admin-user
+    passwordKey: admin-password
+  service: {type: ClusterIP}
+  persistence: {enabled: true, storageClassName: local-path, size: 2Gi}
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 300m, memory: 384Mi}
+  sidecar:
+    dashboards: {enabled: true, searchNamespace: monitoring}
+prometheus:
+  service: {type: ClusterIP}
+  prometheusSpec:
+    retention: 2d
+    retentionSize: 1GB
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelector: {}
+    serviceMonitorNamespaceSelector: {}
+    ruleSelectorNilUsesHelmValues: false
+    ruleSelector: {}
+    ruleNamespaceSelector: {}
+    resources:
+      requests: {cpu: 200m, memory: 384Mi}
+      limits: {cpu: "1", memory: 1536Mi}
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: local-path
+          accessModes: [ReadWriteOnce]
+          resources: {requests: {storage: 5Gi}}
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: {cpu: 20m, memory: 64Mi}
+      limits: {cpu: 200m, memory: 192Mi}
+# K3s embeds these components and does not expose the same endpoints as kubeadm by default.
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeEtcd: {enabled: false}
+kubeProxy: {enabled: false}

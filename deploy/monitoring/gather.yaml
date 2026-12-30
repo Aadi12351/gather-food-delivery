@@ -1,0 +1,32 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: gather, namespace: monitoring}
+spec:
+  namespaceSelector:
+    matchNames: [gather-dev, gather-test, gather-prod]
+  selector:
+    matchLabels: {monitoring: gather}
+  endpoints:
+  - {port: http, path: /metrics, interval: 15s}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: {name: gather, namespace: monitoring}
+spec:
+  groups:
+  - name: gather.application
+    rules:
+    - alert: GatherBackendUnavailable
+      expr: up{namespace=~"gather-(dev|test|prod)",service="backend"} == 0
+      for: 1m
+      labels: {severity: warning}
+      annotations:
+        summary: "Gather backend target is unavailable"
+        description: "Check readiness, Pod status, database connectivity and recent releases."
+    - alert: GatherHighErrorRate
+      expr: sum by (namespace) (rate(gather_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum by (namespace) (rate(gather_http_requests_total[5m])),0.001) > 0.05
+      for: 2m
+      labels: {severity: warning}
+      annotations:
+        summary: "Gather API error ratio above 5%"
+        description: "Inspect backend logs by request ID. Health probes also contribute to request counts."

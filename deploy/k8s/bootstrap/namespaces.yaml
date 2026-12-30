@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gather-dev
+  labels:
+    project: gather
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gather-test
+  labels:
+    project: gather
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gather-prod
+  labels:
+    project: gather
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cicd
+  labels:
+    project: gather
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    project: gather
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nginx-ingress
+  labels:
+    project: gather

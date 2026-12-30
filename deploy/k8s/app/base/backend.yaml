@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: backend}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 180
+  selector: {matchLabels: {app.kubernetes.io/name: gather-backend}}
+  template:
+    metadata: {labels: {app.kubernetes.io/name: gather-backend}}
+    spec:
+      serviceAccountName: gather-runtime
+      terminationGracePeriodSeconds: 30
+      securityContext: {runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, seccompProfile: {type: RuntimeDefault}}
+      containers:
+      - name: backend
+        image: gather-backend:release
+        ports: [{name: http, containerPort: 5001}]
+        envFrom:
+        - {configMapRef: {name: gather-config}}
+        env:
+        - name: DATABASE_URL
+          valueFrom: {secretKeyRef: {name: gather-secrets, key: DATABASE_URL}}
+        - name: ADMIN_TOKEN
+          valueFrom: {secretKeyRef: {name: gather-secrets, key: ADMIN_TOKEN}}
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: 500m, memory: 384Mi}
+        securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+        startupProbe: {httpGet: {path: /api/live, port: http}, periodSeconds: 3, failureThreshold: 30}
+        readinessProbe: {httpGet: {path: /api/ready, port: http}, periodSeconds: 5, timeoutSeconds: 6}
+        livenessProbe: {httpGet: {path: /api/live, port: http}, periodSeconds: 10, timeoutSeconds: 3}
+        volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]

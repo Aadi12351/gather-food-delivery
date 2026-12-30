@@ -1,0 +1,53 @@
+services:
+  sonar-db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_DB: sonar
+      POSTGRES_PASSWORD: ${SONAR_DB_PASSWORD:?Set SONAR_DB_PASSWORD in .env}
+    volumes: [sonar-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U sonar -d sonar']
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+    mem_limit: 1g
+  sonarqube:
+    image: ${SONAR_IMAGE:?Select a reviewed SonarQube community image digest}
+    ports: ['127.0.0.1:9000:9000']
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: ${SONAR_DB_PASSWORD}
+    volumes:
+    - sonar-data:/opt/sonarqube/data
+    - sonar-extensions:/opt/sonarqube/extensions
+    - sonar-logs:/opt/sonarqube/logs
+    extra_hosts: ['host.docker.internal:host-gateway']
+    depends_on: {sonar-db: {condition: service_healthy}}
+    ulimits:
+      nofile: {soft: 131072, hard: 131072}
+      nproc: 8192
+    mem_limit: 4g
+    restart: unless-stopped
+  webhook:
+    image: ${NODE_IMAGE:-node:22-bookworm-slim}
+    user: node
+    command: [node, /app/webhook.cjs]
+    ports: ['127.0.0.1:9080:9080']
+    environment:
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Set a random GitHub webhook secret}
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:?Set owner/repository}
+      JENKINS_WEBHOOK_URL: http://host.docker.internal:8080/jenkins/github-webhook/
+    volumes: ['./webhook.cjs:/app/webhook.cjs:ro']
+    extra_hosts: ['host.docker.internal:host-gateway']
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    restart: unless-stopped
+volumes:
+  sonar-db:
+  sonar-data:
+  sonar-extensions:
+  sonar-logs:

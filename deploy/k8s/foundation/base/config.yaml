@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gather-config
+data:
+  APP_ENV: dev
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: "5001"
+  DATABASE_PROVIDER: postgres
+  DATABASE_SSL: disable
+  DB_POOL_MAX: "5"
+  LOG_REQUESTS: "true"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gather-runtime
+automountServiceAccountToken: false
+imagePullSecrets:
+- name: dockerhub-pull

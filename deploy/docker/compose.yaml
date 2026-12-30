@@ -1,0 +1,45 @@
+# Local three-tier verification only. Not the Kubernetes or AWS deployment.
+services:
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: gather
+      POSTGRES_USER: gather
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your shell}
+    volumes: [gather-pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U gather -d gather']
+      interval: 5s
+      retries: 15
+  migrate:
+    build: {context: ../.., dockerfile: deploy/docker/backend.Dockerfile}
+    image: gather-backend:local
+    environment: &db-env
+      DATABASE_PROVIDER: postgres
+      DATABASE_URL: ${DATABASE_URL:?Set a URL-encoded DATABASE_URL using host postgres}
+      DATABASE_SSL: disable
+    depends_on: {postgres: {condition: service_healthy}}
+    command: [sh, -c, 'node backend/migrate.js && node backend/seed.js']
+  backend:
+    image: gather-backend:local
+    environment:
+      <<: *db-env
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?Set ADMIN_TOKEN}
+      APP_ENV: local-compose
+      LOG_REQUESTS: 'true'
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  frontend:
+    build: {context: ../.., dockerfile: deploy/docker/frontend.Dockerfile}
+    image: gather-frontend:local
+    ports: ['127.0.0.1:8088:8080']
+    depends_on: {backend: {condition: service_healthy}}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+volumes:
+  gather-pg:
